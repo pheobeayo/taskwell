@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useMe } from "@/components/Identity";
 import { TicketCard } from "@/components/Ticket";
-import { EscrowSync } from "@/components/Bond";
 import { useNow, useTasks } from "@/lib/hooks";
-import { isListed } from "@/lib/escrow";
-import { formatSats } from "@/lib/format";
-import { CATEGORIES, paymentRequested, type Task } from "@/lib/types";
+import { formatUsdc } from "@/lib/format";
+import { CATEGORIES, type Task } from "@/lib/types";
 
 const HERO_PHOTO =
   "https://images.pexels.com/photos/1181317/pexels-photo-1181317.jpeg?auto=compress&cs=tinysrgb&w=1200";
@@ -28,7 +26,7 @@ export default function Home() {
     () =>
       tasks
         .filter(
-          (t) => t.status === "open" && isListed(t) && t.poster_id !== me?.id,
+          (t) => t.status === "open" && t.poster_id !== me?.id,
         )
         .slice(0, 4),
     [tasks, me],
@@ -43,10 +41,6 @@ export default function Home() {
       ) : (
         <Landing tasks={tasks} />
       )}
-      {me &&
-        tasks
-          .filter((t) => t.poster_id === me.id && t.bond_status === "awaiting")
-          .map((t) => <EscrowSync key={t.id} taskId={t.id} />)}
       <OpenTasks tasks={fresh} loading={loading} />
     </div>
   );
@@ -55,18 +49,21 @@ export default function Home() {
 // ---------- signed out ----------
 
 const STEPS = [
-  ["Post it", "Say what you need, your price in sats and when you need it by."],
+  [
+    "Post and lock",
+    "Say what you need and lock the price in USDC in a Stellar escrow.",
+  ],
   [
     "Someone takes it",
-    "A freelancer with the skill accepts. They can message you first.",
+    "A freelancer accepts, knowing the money is already there.",
   ],
   [
-    "Work plus invoice",
-    "They deliver and ask to be paid, by Lightning invoice or straight into Flash.",
+    "They deliver",
+    "They share the work and mark it delivered. Your review clock starts.",
   ],
   [
-    "Pay and close",
-    "Scan or tap to pay from your own wallet. The ticket is stamped paid.",
+    "Approve and pay",
+    "One tap releases the money to their wallet. If you go quiet, they can claim it.",
   ],
 ];
 
@@ -79,12 +76,12 @@ function Landing({ tasks }: { tasks: Task[] }) {
           <h1 className="mt-6 font-display text-[3.4rem] font-extrabold leading-[0.95] tracking-[-0.03em] sm:text-[4.75rem] lg:text-[5.5rem]">
             Skills in.
             <br />
-            Sats out.
+            Paid in full.
           </h1>
           <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-ink-soft">
-            Post a small job with a price in sats. Someone who can do it picks
-            it up, delivers, and sends a Lightning invoice. You pay from your
-            own wallet in seconds.
+            Post a small job and lock the price in dollars (USDC) in an escrow
+            on Stellar. Someone who can do it picks it up, delivers, and gets
+            paid the moment you approve. Nobody can run off with the money.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/tasks/new" className="btn-gold">
@@ -156,7 +153,7 @@ function Landing({ tasks }: { tasks: Task[] }) {
 function HeroTicket({ tasks }: { tasks: Task[] }) {
   const task =
     tasks.find((t) => t.status === "completed") ??
-    tasks.find((t) => t.status === "open" && isListed(t));
+    tasks.find((t) => t.status === "open");
   if (!task) return null;
   const paid = task.status === "completed";
   const category =
@@ -183,9 +180,9 @@ function HeroTicket({ tasks }: { tasks: Task[] }) {
       >
         <div>
           <p className="font-display text-2xl font-extrabold leading-none text-plum">
-            {formatSats(task.budget_sats)}
+            ${formatUsdc(Number(task.price_usdc))}
           </p>
-          <p className="font-display text-xs font-semibold text-plum">sats</p>
+          <p className="font-display text-xs font-semibold text-plum">USDC</p>
         </div>
         {paid && (
           <span className="stamp-in absolute right-1.5 top-1.5 -rotate-8 rounded border-2 border-teal px-1 font-display text-[11px] font-extrabold text-teal">
@@ -214,42 +211,45 @@ function Dashboard({
     const earned = tasks.filter((t) => doing(t) && t.status === "completed");
     const paid = tasks.filter((t) => mine(t) && t.status === "completed");
     const actions: { task: Task; text: string; tone: "gold" | "iris" }[] = [];
+    const usd = (t: Task) => `${formatUsdc(Number(t.price_usdc))} USDC`;
     for (const t of tasks) {
       if (doing(t) && t.status === "in_progress")
+        actions.push({ task: t, text: `Deliver by ${t.deadline}`, tone: "iris" });
+      if (doing(t) && t.status === "delivered")
         actions.push({
           task: t,
-          text: paymentRequested(t)
-            ? `Waiting for ${t.poster_name} to pay`
-            : `Deliver and send your invoice for ${formatSats(t.budget_sats)} sats`,
+          text: `Waiting for ${t.poster_name} to approve`,
           tone: "iris",
         });
-      if (mine(t) && t.status === "in_progress")
-        actions.push(
-          paymentRequested(t)
-            ? {
-                task: t,
-                text: `${t.assignee_name} asked to be paid. Pay ${formatSats(t.budget_sats)} sats`,
-                tone: "gold",
-              }
-            : {
-                task: t,
-                text: `${t.assignee_name} is working on it`,
-                tone: "iris",
-              },
-        );
+      if (mine(t) && t.status === "draft")
+        actions.push({
+          task: t,
+          text: `Lock ${usd(t)} to list it`,
+          tone: "gold",
+        });
       if (mine(t) && t.status === "open")
         actions.push({
           task: t,
-          text: isListed(t)
-            ? "Waiting for someone to accept"
-            : "Lock your commitment to list it",
+          text: "Waiting for someone to accept",
+          tone: "gold",
+        });
+      if (mine(t) && t.status === "in_progress")
+        actions.push({
+          task: t,
+          text: `${t.assignee_name ?? "A freelancer"} is working on it`,
+          tone: "iris",
+        });
+      if (mine(t) && t.status === "delivered")
+        actions.push({
+          task: t,
+          text: `Delivered. Review and pay ${usd(t)}`,
           tone: "gold",
         });
     }
     return {
-      earned: earned.reduce((s, t) => s + t.budget_sats, 0),
+      earned: earned.reduce((s, t) => s + Number(t.price_usdc), 0),
       earnedCount: earned.length,
-      paid: paid.reduce((s, t) => s + t.budget_sats, 0),
+      paid: paid.reduce((s, t) => s + Number(t.price_usdc), 0),
       paidCount: paid.length,
       actions,
     };
@@ -305,31 +305,31 @@ function Ledger(p: {
 }) {
   const tasks = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
   if (!p.earnedCount && !p.paidCount)
-    return <>No sats have moved yet. Pick up a task or post one.</>;
+    return <>No money has moved yet. Pick up a task or post one.</>;
   if (!p.paidCount)
     return (
       <>
-        You have earned <Sats n={p.earned} /> from {tasks(p.earnedCount)}.
+        You have earned <Usd n={p.earned} /> from {tasks(p.earnedCount)}.
       </>
     );
   if (!p.earnedCount)
     return (
       <>
-        You have paid <Sats n={p.paid} /> for {tasks(p.paidCount)}.
+        You have paid <Usd n={p.paid} /> for {tasks(p.paidCount)}.
       </>
     );
   return (
     <>
-      You have earned <Sats n={p.earned} /> from {tasks(p.earnedCount)} and paid{" "}
-      <Sats n={p.paid} /> for {p.paidCount}.
+      You have earned <Usd n={p.earned} /> from {tasks(p.earnedCount)} and paid{" "}
+      <Usd n={p.paid} /> for {p.paidCount}.
     </>
   );
 }
 
-function Sats({ n }: { n: number }) {
+function Usd({ n }: { n: number }) {
   return (
     <span className="whitespace-nowrap rounded-lg bg-gold px-2 py-0.5 text-plum [box-decoration-break:clone]">
-      {formatSats(n)} sats
+      ${formatUsdc(n)} USDC
     </span>
   );
 }

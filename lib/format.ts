@@ -1,5 +1,10 @@
-export function formatSats(n: number): string {
-  return new Intl.NumberFormat("en-NG").format(n);
+/** 25 -> "25", 25.5 -> "25.50" */
+export function formatUsdc(n: number): string {
+  const v = Number(n);
+  return new Intl.NumberFormat("en-NG", {
+    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(v);
 }
 
 export function formatNaira(n: number): string {

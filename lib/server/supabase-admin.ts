@@ -43,11 +43,6 @@ export async function loadTask(id: string): Promise<Task | null> {
   return data as Task | null;
 }
 
-export async function patchTask(id: string, patch: Partial<Task>) {
-  const { error } = await admin().from("tasks").update(patch).eq("id", id);
-  if (error) throw new Error(error.message);
-}
-
 export class HttpError extends Error {
   constructor(
     public status: number,

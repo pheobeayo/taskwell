@@ -11,8 +11,6 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { supabase, NOT_CONFIGURED } from "@/lib/supabase";
 import { getProfile, subscribe, updateMyProfile } from "@/lib/store";
-import { isLightningAddress } from "@/lib/lightning";
-import { checkFlashAccount } from "@/lib/flash-client";
 import type { Profile } from "@/lib/types";
 
 interface IdentityCtx {
@@ -197,8 +195,6 @@ function JoinDialog({ onClose }: { onClose: () => void }) {
 function SetupDialog({ me }: { me: Profile }) {
   const [name, setName] = useState(me.name);
   const [skills, setSkills] = useState(me.skills ?? "");
-  const [flash, setFlash] = useState(me.flash_account ?? "");
-  const [address, setAddress] = useState(me.lightning_address ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -206,20 +202,12 @@ function SetupDialog({ me }: { me: Profile }) {
     e.preventDefault();
     if (!name.trim())
       return setError("Add the name people will see on your tasks.");
-    if (address.trim() && !isLightningAddress(address))
-      return setError(
-        "A Lightning address looks like name@wallet.com. Leave it empty if you don't have one.",
-      );
     setBusy(true);
     setError(null);
     try {
-      const fa = flash.trim().replace(/^@/, "");
-      if (fa) await checkFlashAccount(fa);
       await updateMyProfile(me.id, {
         name: name.trim(),
         skills: skills.trim() || null,
-        flash_account: fa || null,
-        lightning_address: address.trim() || null,
         onboarded: true,
       });
     } catch (err) {
@@ -264,32 +252,11 @@ function SetupDialog({ me }: { me: Profile }) {
             maxLength={300}
           />
         </label>
-        <fieldset className="mt-5 rounded-xl bg-mist p-4">
-          <legend className="sr-only">Where you get paid</legend>
-          <p className="font-display text-sm font-semibold">
-            Where you get paid (optional)
-          </p>
-          <label className="field mt-3">
-            <span>Flash username or wallet ID</span>
-            <input
-              value={flash}
-              onChange={(e) => setFlash(e.target.value)}
-              placeholder="yourname, or 0e227eec-40e9-…"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          </label>
-          <label className="field mt-3">
-            <span>Or a Lightning address</span>
-            <input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="you@getalby.com"
-              inputMode="email"
-              autoCapitalize="none"
-            />
-          </label>
-        </fieldset>
+        <p className="mt-5 rounded-xl bg-mist p-4 text-sm">
+          You&apos;ll connect a Stellar wallet the first time you post or take a
+          task. Payments go wallet to escrow to wallet; Taskwell never holds
+          the money.
+        </p>
         {error && (
           <p className="mt-4 text-sm font-semibold text-danger">{error}</p>
         )}

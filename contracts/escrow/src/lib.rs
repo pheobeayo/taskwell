@@ -14,7 +14,7 @@
 //! Taskwell itself never holds keys to the escrow and takes no fee.
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env,
+    contract, contracterror, contractevent, contractimpl, contracttype, token, Address, BytesN, Env,
 };
 
 /// Longest review period a poster may choose (30 days).
@@ -64,6 +64,9 @@ pub enum Status {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Task {
     pub id: u64,
+    /// The app's own id for this task (a UUID), so the app can prove a funded
+    /// task on chain belongs to its listing.
+    pub reference: BytesN<16>,
     pub poster: Address,
     pub freelancer: Option<Address>,
     /// Price in the token's smallest unit (USDC has 7 decimals on Stellar).
@@ -167,10 +170,12 @@ impl TaskwellEscrow {
         load(&env, id)
     }
 
-    /// Post a task and lock its full price in escrow. Returns the task id.
+    /// Post a task and lock its full price in escrow. `reference` is the app's
+    /// id for the listing. Returns the on-chain task id.
     pub fn create_task(
         env: Env,
         poster: Address,
+        reference: BytesN<16>,
         amount: i128,
         deadline: u64,
         review_period: u64,
@@ -193,6 +198,7 @@ impl TaskwellEscrow {
         // Write state before moving money.
         let task = Task {
             id,
+            reference,
             poster: poster.clone(),
             freelancer: None,
             amount,

@@ -6,12 +6,14 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "./globals.css";
 import { Rail } from "@/components/Rail";
 import { IdentityProvider } from "@/components/Identity";
+import { WalletProvider } from "@/components/Wallet";
 import { ScrollReset } from "@/components/ScrollReset";
 import Mobileheader from "@/components/Mobileheader";
 
 export const metadata: Metadata = {
   title: "Taskwell",
-  description: "Small jobs, paid in sats over Lightning.",
+  description:
+    "Small jobs, paid in dollars, held safe in a Stellar escrow until the work is done.",
 };
 
 export const viewport: Viewport = {
@@ -27,6 +29,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <IdentityProvider>
+          <WalletProvider>
           <main className="flex h-dvh flex-col overflow-hidden md:flex-row">
             <Suspense fallback={null}>
               <Rail />
@@ -42,6 +45,7 @@ export default function RootLayout({
               </div>
             </div>
           </main>
+          </WalletProvider>
         </IdentityProvider>
       </body>
     </html>

@@ -124,23 +124,24 @@ export function useToday(): string {
 
 // ---------- naira estimate ----------
 
-let priceCache: { at: number; ngnPerSat: number } | null = null;
+let priceCache: { at: number; ngnPerUsd: number } | null = null;
 
-export function useNairaPerSat(): number | null {
+/** Naira per US dollar (via USDC), for a rough local estimate. */
+export function useNairaPerUsd(): number | null {
   const [rate, setRate] = useState<number | null>(
-    priceCache?.ngnPerSat ?? null,
+    priceCache?.ngnPerUsd ?? null,
   );
   useEffect(() => {
     if (priceCache && Date.now() - priceCache.at < 600_000) return;
     fetch(
-      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ngn",
+      "https://api.coingecko.com/api/v3/simple/price?ids=usd-coin&vs_currencies=ngn",
     )
       .then((r) => r.json())
       .then((j) => {
-        const ngn = j?.bitcoin?.ngn;
+        const ngn = j?.["usd-coin"]?.ngn;
         if (typeof ngn === "number") {
-          priceCache = { at: Date.now(), ngnPerSat: ngn / 100_000_000 };
-          setRate(priceCache.ngnPerSat);
+          priceCache = { at: Date.now(), ngnPerUsd: ngn };
+          setRate(ngn);
         }
       })
       .catch(() => {});

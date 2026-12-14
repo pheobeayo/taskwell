@@ -7,9 +7,13 @@ import { useTasks } from "@/lib/hooks";
 import type { Task } from "@/lib/types";
 
 const ORDER: Record<Task["status"], number> = {
-  in_progress: 0,
-  open: 1,
-  completed: 2,
+  delivered: 0,
+  in_progress: 1,
+  draft: 2,
+  open: 3,
+  completed: 4,
+  refunded: 5,
+  cancelled: 6,
 };
 
 export default function MyWork() {

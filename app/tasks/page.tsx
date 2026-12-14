@@ -5,9 +5,9 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { TicketCard } from "@/components/Ticket";
 import { useTasks } from "@/lib/hooks";
-import { isListed } from "@/lib/escrow";
 import {
   CATEGORIES,
+  isListed,
   STATUS_LABEL,
   type Category,
   type TaskStatus,
@@ -17,6 +17,7 @@ type StatusFilter = TaskStatus | "all";
 const STATUS_FILTERS: StatusFilter[] = [
   "open",
   "in_progress",
+  "delivered",
   "completed",
   "all",
 ];
@@ -47,7 +48,7 @@ export default function Browse() {
         Browse tasks
       </h1>
       <p className="mt-2 text-ink-soft">
-        Find a job that fits your skills. Every price is in sats.
+        Find a job that fits your skills. Every price is in USDC and already locked in escrow.
       </p>
 
       <div className="mt-6 flex flex-col gap-4">

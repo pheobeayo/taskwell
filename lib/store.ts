@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "./api";
 import { db } from "./supabase";
 import type { NewTask, Profile, ProfilePatch, Task } from "./types";
 
@@ -39,30 +40,37 @@ export async function getTask(id: string): Promise<Task | null> {
   return data as Task | null;
 }
 
-export function createTask(input: NewTask, withBond: boolean) {
+/** Saves the task as a draft. Funding it on Stellar puts it on the board. */
+export function createTask(input: NewTask) {
   return rpc("create_task", {
     p_title: input.title,
     p_description: input.description,
     p_category: input.category,
-    p_budget_sats: input.budget_sats,
+    p_price_usdc: input.price_usdc,
     p_deadline: input.deadline,
+    p_review_days: input.review_days,
     p_contact: input.contact,
-    p_with_bond: withBond,
   });
 }
 
-export const acceptTask = (id: string) => rpc("accept_task", { p_task: id });
+export async function deleteDraft(id: string) {
+  const { error } = await db().rpc("delete_draft", { p_task: id });
+  fail(error);
+  notifyChanged();
+}
 
-export const releaseTask = (id: string) => rpc("release_task", { p_task: id });
+export const setDeliveryNote = (id: string, note: string) =>
+  rpc("set_delivery_note", { p_task: id, p_note: note });
 
-export const sendInvoice = (id: string, invoice: string, note: string) =>
-  rpc("send_invoice", { p_task: id, p_invoice: invoice, p_note: note });
-
-export const requestFlashPayment = (id: string, note: string) =>
-  rpc("request_flash_payment", { p_task: id, p_note: note });
-
-export const completeTask = (id: string, preimage: string | null) =>
-  rpc("complete_task", { p_task: id, p_preimage: preimage });
+/** Ask the server to copy the task's state from the escrow contract. */
+export async function syncTask(
+  id: string,
+  input: { chainId?: string; txHash?: string } = {},
+): Promise<Task> {
+  const { task } = await api<{ task: Task }>(`/api/tasks/${id}/sync`, input);
+  notifyChanged();
+  return task;
+}
 
 // ---------- profiles ----------
 
@@ -96,6 +104,8 @@ export async function updateMyProfile(
     .eq("id", id)
     .select()
     .single();
+  if (error?.code === "23505")
+    throw new Error("Another Taskwell account already uses this wallet.");
   fail(error);
   notifyChanged();
   return data as Profile;

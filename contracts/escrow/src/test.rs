@@ -5,7 +5,7 @@ use super::*;
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     token::{StellarAssetClient, TokenClient},
-    Address, Env,
+    Address, BytesN, Env,
 };
 
 const PRICE: i128 = 25_0000000; // 25 USDC (7 decimals)
@@ -47,8 +47,17 @@ fn setup<'a>() -> Setup<'a> {
 }
 
 fn post(s: &Setup) -> u64 {
-    s.escrow
-        .create_task(&s.poster, &PRICE, &(START + 7 * DAY), &(3 * DAY))
+    s.escrow.create_task(
+        &s.poster,
+        &reference(&s.env),
+        &PRICE,
+        &(START + 7 * DAY),
+        &(3 * DAY),
+    )
+}
+
+fn reference(env: &Env) -> BytesN<16> {
+    BytesN::from_array(env, &[7u8; 16])
 }
 
 fn advance(env: &Env, secs: u64) {
@@ -67,6 +76,7 @@ fn create_locks_full_price() {
     let task = s.escrow.get_task(&id);
     assert_eq!(task.status, Status::Open);
     assert_eq!(task.freelancer, None);
+    assert_eq!(task.reference, reference(&s.env));
 }
 
 #[test]
@@ -228,20 +238,28 @@ fn rejects_bad_inputs() {
     let s = setup();
     let deadline = START + DAY;
     assert_eq!(
-        s.escrow.try_create_task(&s.poster, &0, &deadline, &DAY),
+        s.escrow
+            .try_create_task(&s.poster, &reference(&s.env), &0, &deadline, &DAY),
         Err(Ok(Error::InvalidAmount))
     );
     assert_eq!(
-        s.escrow.try_create_task(&s.poster, &PRICE, &START, &DAY),
+        s.escrow
+            .try_create_task(&s.poster, &reference(&s.env), &PRICE, &START, &DAY),
         Err(Ok(Error::InvalidDeadline))
     );
     assert_eq!(
-        s.escrow.try_create_task(&s.poster, &PRICE, &deadline, &0),
+        s.escrow
+            .try_create_task(&s.poster, &reference(&s.env), &PRICE, &deadline, &0),
         Err(Ok(Error::InvalidReviewPeriod))
     );
     assert_eq!(
-        s.escrow
-            .try_create_task(&s.poster, &PRICE, &deadline, &(MAX_REVIEW_PERIOD + 1)),
+        s.escrow.try_create_task(
+            &s.poster,
+            &reference(&s.env),
+            &PRICE,
+            &deadline,
+            &(MAX_REVIEW_PERIOD + 1)
+        ),
         Err(Ok(Error::InvalidReviewPeriod))
     );
     assert_eq!(s.escrow.try_get_task(&99), Err(Ok(Error::TaskNotFound)));
@@ -281,3 +299,4 @@ fn stranger_cannot_approve_without_auth() {
     assert!(s.escrow.try_approve(&id).is_err());
     assert_eq!(s.usdc.balance(&s.freelancer), 0);
 }
+

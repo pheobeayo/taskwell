@@ -5,23 +5,22 @@ import { useState } from "react";
 import { useMe } from "@/components/Identity";
 import { createTask } from "@/lib/store";
 import { CATEGORIES, type Category } from "@/lib/types";
-import { formatNaira, formatSats } from "@/lib/format";
-import { useNairaPerSat, useToday } from "@/lib/hooks";
-import { escrowAction, useEscrowConfig } from "@/lib/escrow-client";
-import { bondFor } from "@/lib/escrow";
+import { formatNaira, formatUsdc } from "@/lib/format";
+import { useNairaPerUsd, useToday } from "@/lib/hooks";
 
-const PRESETS = [1000, 2000, 5000, 10000];
+const PRESETS = [5, 10, 25, 50];
+const REVIEW_CHOICES = [1, 3, 7];
 
 export default function PostTask() {
   const router = useRouter();
   const { me, askToJoin } = useMe();
-  const rate = useNairaPerSat();
-  const escrow = useEscrowConfig();
+  const rate = useNairaPerUsd();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<Category>("translation");
-  const [budget, setBudget] = useState("2000");
+  const [budget, setBudget] = useState("10");
+  const [reviewDays, setReviewDays] = useState(3);
   const today = useToday(); // read in the browser only, so the page can be prerendered
   const [pickedDeadline, setDeadline] = useState("");
   const deadline = pickedDeadline || addDays(today, 3);
@@ -29,19 +28,19 @@ export default function PostTask() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const sats = Number(budget.replace(/[^\d]/g, "")) || 0;
+  const price = Math.round((Number(budget.replace(/[^\d.]/g, "")) || 0) * 100) / 100;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!me) return askToJoin();
-    if (!escrow) return setError("Still loading. Try again in a second.");
     if (title.trim().length < 6)
       return setError("Give the task a title of at least a few words.");
     if (description.trim().length < 20)
       return setError(
         "Describe the job so a freelancer knows what to deliver.",
       );
-    if (sats < 100) return setError("Set a price of at least 100 sats.");
+    if (price < 1) return setError("Set a price of at least 1 USDC.");
+    if (price > 10000) return setError("Keep the price at 10,000 USDC or less.");
     if (!deadline || deadline < today)
       return setError("Pick a deadline from today onwards.");
     if (!contact.trim())
@@ -50,21 +49,16 @@ export default function PostTask() {
       );
     setBusy(true);
     try {
-      const t = await createTask(
-        {
-          title: title.trim(),
-          description: description.trim(),
-          category,
-          budget_sats: sats,
-          deadline,
-          contact: contact.trim(),
-        },
-        escrow.enabled,
-      );
-      if (escrow.enabled) {
-        // Create the commitment invoice now; if this fails the task page offers a retry
-        await escrowAction(t.id, "create").catch(() => null);
-      }
+      // Saved as a draft; the task page then locks the money on Stellar
+      const t = await createTask({
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        price_usdc: price,
+        deadline,
+        review_days: reviewDays,
+        contact: contact.trim(),
+      });
       router.push(`/tasks/${t.id}`);
     } catch (err) {
       setError((err as Error).message);
@@ -78,8 +72,9 @@ export default function PostTask() {
         Post a task
       </h1>
       <p className="mt-2 text-ink-soft">
-        Say what you need, what you will pay in sats and by when. Freelancers
-        will contact you before they accept.
+        Say what you need, what you will pay and by when. Next, you lock the
+        price in USDC in the Taskwell escrow on Stellar, so freelancers know
+        the money is there.
       </p>
 
       <form
@@ -141,11 +136,11 @@ export default function PostTask() {
               htmlFor="budget"
               className="font-display text-sm font-semibold"
             >
-              Price in sats
+              Price in USDC
             </label>
             <input
               id="budget"
-              inputMode="numeric"
+              inputMode="decimal"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
             />
@@ -156,26 +151,20 @@ export default function PostTask() {
                   key={p}
                   onClick={() => setBudget(String(p))}
                   className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${
-                    sats === p
+                    price === p
                       ? "bg-gold text-plum"
                       : "bg-mist text-ink-soft hover:text-ink"
                   }`}
                 >
-                  {formatSats(p)}
+                  ${formatUsdc(p)}
                 </button>
               ))}
             </div>
             <small>
-              {rate && sats > 0
-                ? `About ${formatNaira(sats * rate)} at today's rate.`
-                : "1 bitcoin is 100,000,000 sats."}
+              {rate && price > 0
+                ? `About ${formatNaira(price * rate)} at today's rate.`
+                : "1 USDC is worth 1 US dollar."}
             </small>
-            {escrow?.enabled && sats >= 100 && (
-              <small className="text-ink">
-                To list it, you&apos;ll lock {formatSats(bondFor(sats))} sats (
-                {escrow.percent}%). You get them back when you pay for the work.
-              </small>
-            )}
           </div>
           <label className="field">
             <span>Deadline</span>
@@ -185,8 +174,36 @@ export default function PostTask() {
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
             />
+            <small>Due by the end of this day (UTC).</small>
           </label>
         </div>
+
+        <fieldset>
+          <legend className="font-display text-sm font-semibold">
+            Time you need to review the work
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {REVIEW_CHOICES.map((d) => (
+              <button
+                type="button"
+                key={d}
+                onClick={() => setReviewDays(d)}
+                aria-pressed={reviewDays === d}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
+                  reviewDays === d
+                    ? "border-plum bg-plum text-paper"
+                    : "border-line text-ink-soft hover:border-ink-soft"
+                }`}
+              >
+                {d} {d === 1 ? "day" : "days"}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-ink-soft">
+            After the work is delivered, you have this long to approve it. If
+            you don&apos;t answer, the freelancer can claim the payment.
+          </p>
+        </fieldset>
 
         <label className="field">
           <span>How to reach you</span>
@@ -209,12 +226,10 @@ export default function PostTask() {
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <button type="submit" className="btn-primary" disabled={busy}>
             {busy
-              ? "Posting…"
+              ? "Saving…"
               : !me
                 ? "Join to post this task"
-                : escrow?.enabled
-                  ? "Post and lock commitment"
-                  : `Post task for ${formatSats(sats)} sats`}
+                : `Continue to lock $${formatUsdc(price)} USDC`}
           </button>
         </div>
       </form>

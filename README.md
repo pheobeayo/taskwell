@@ -6,7 +6,7 @@ Taskwell is a jobs board for small, cross-border tasks. A poster in Nairobi can 
 
 Built for **Stellar Hacks: Full Orbit** (December 2026).
 
-> **Status: work in progress.** The app started as WorkBolt, a Lightning version built for an earlier hackathon. The Stellar escrow contract is written and tested. The web app still uses the old Lightning payment flow until it is switched over to the contract. See [What was built when](#what-was-built-when).
+> **Status: work in progress.** The escrow contract is written and tested, and the app now runs every payment step through it. The testnet deployment (contract ID and transaction hashes) is still to come. See [What was built when](#what-was-built-when).
 
 ---
 
@@ -61,14 +61,17 @@ sequenceDiagram
 
 Only work done during Full Orbit (December 14 to 29, 2026) is new. The commit history shows the split.
 
-| Part | Built before Full Orbit (WorkBolt) | Built during Full Orbit |
+| Part | Built before Full Orbit | Built during Full Orbit |
 | --- | --- | --- |
-| Next.js app: board, post a task, task page, My work, profiles | yes | renamed to Taskwell |
-| Supabase schema, row-level security, task functions | yes | |
+| Next.js app shell: board, post a task, task page, My work, profiles | yes | renamed to Taskwell, reworked for USDC and the escrow |
 | Google sign-in | yes | |
-| Lightning payments, hold-invoice bond, Flash, Trezor | yes (to be removed) | |
+| Supabase schema and row-level security | yes | rewritten: drafts, Stellar fields, transaction history |
+| Lightning payments, Flash, Trezor | yes | removed |
 | Soroban escrow contract (`contracts/escrow`) and its tests | | yes |
-| Stellar wallet connect and app wired to the contract | | in progress |
+| Stellar wallet connect (Stellar Wallets Kit), USDC trustline, balances | | yes |
+| Every task step signed in the wallet and sent to the contract | | yes |
+| Server sync that reads the contract and updates the board | | yes |
+| Testnet deployment, contract ID and transaction hashes | | to do |
 
 ## The escrow contract
 
@@ -76,7 +79,7 @@ Only work done during Full Orbit (December 14 to 29, 2026) is new. The commit hi
 
 | Function | Who signs | What it does |
 | --- | --- | --- |
-| `create_task` | poster | Locks the full price in USDC |
+| `create_task` | poster | Locks the full price in USDC. Stores the app's task id as a reference |
 | `accept_task` | freelancer | Takes an open task (not the poster) |
 | `release_task` | freelancer | Gives the task back to the board |
 | `deliver` | freelancer | Marks the work done, starts the review clock |
@@ -86,6 +89,13 @@ Only work done during Full Orbit (December 14 to 29, 2026) is new. The commit hi
 | `reclaim` | poster | Refund when the freelancer missed the deadline |
 
 **Testnet deployment:** contract ID and transaction hashes will be added here.
+
+### How the app talks to the contract
+
+- **The browser signs, the contract decides.** Each button on a task (fund, accept, deliver, approve, claim, cancel, reclaim) builds a Soroban call, asks the person's wallet to sign it, and sends it to Stellar.
+- **The board is a mirror.** After each transaction, the browser asks `POST /api/tasks/[id]/sync` to refresh the task. The server reads the task from the contract and writes what it finds. It never takes a status from the browser.
+- **Listings can't be hijacked.** `create_task` stores the app's task id on chain. When a draft is first linked to a funded task, the server checks that reference, and that the amount, deadline and review period match the listing.
+- **Every step links to Stellar.** The server checks each transaction hash it is given (it succeeded, called this contract, and was for this task) and adds it to the task's timeline, with a link to the block explorer.
 
 ## How to run
 
@@ -123,13 +133,15 @@ You need Node 20+, Yarn, a Supabase project and a Google Cloud OAuth client.
    | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase **publishable** key (`sb_publishable_…`) |
    | `SUPABASE_SECRET_KEY` | yes | Supabase **secret** key (`sb_secret_…`). Server only; never prefix with `NEXT_PUBLIC_`. |
-   | `NEXT_PUBLIC_TREZOR_MANIFEST_EMAIL` | yes, for now | Contact email Trezor Connect asks apps for (goes away with the Lightning flow) |
+   | `NEXT_PUBLIC_TASKWELL_CONTRACT_ID` | yes | The deployed escrow contract (`C…`) |
+   | `NEXT_PUBLIC_USDC_ISSUER` | yes | Issuer (`G…`) of the USDC the contract was deployed with |
+   | `NEXT_PUBLIC_STELLAR_NETWORK` | no | `testnet` (default) or `mainnet` |
+   | `NEXT_PUBLIC_STELLAR_RPC_URL` | no | Defaults to `https://soroban-testnet.stellar.org` on testnet |
+   | `NEXT_PUBLIC_HORIZON_URL` | no | Defaults to the SDF Horizon server for the network |
    | `NEXT_PUBLIC_CONTACT_EMAIL` | no | Shown on Terms and Privacy |
-   | `FLASH_API_URL` | no | Old Lightning flow only |
-   | `TASKWELL_NWC_URL` | no | Old Lightning flow only. Empty switches the bond off. |
-   | `ESCROW_CLAIM_AFTER_MINUTES` | no | Old Lightning flow only. Default 60. |
 
-5. **Run**
+5. **Wallets for testing.** Install a Stellar wallet such as Varial (formerly Freighter) or xBull and switch it to testnet. Use two accounts, a poster and a freelancer. In the app, each one connects, gets free test XLM, and adds USDC from the wallet panel. The poster then needs test USDC from [Circle's faucet](https://faucet.circle.com) (Stellar testnet).
+6. **Run**
    ```bash
    yarn dev      # http://localhost:3000
    yarn lint
@@ -142,10 +154,16 @@ You need Node 20+, Yarn, a Supabase project and a Google Cloud OAuth client.
 contracts/escrow/            Soroban escrow contract (Rust) and tests
 app/                         Next.js pages and API routes
   tasks/, work/, profile/    board, post a task, task page, My work, profile
-  api/                       server routes (old Lightning flow: escrow, flash, lnurl, verify-signature)
-components/                  UI: tickets, sign-in, payment screens
-lib/                         data access (Supabase), helpers
-lib/server/                  server-only code
+  api/tasks/[id]/sync/       reads a task from the contract and updates the board
+components/
+  TaskActions.tsx            every escrow step on the task page
+  Wallet.tsx                 wallet connect, setup steps, wallet panel
+  Ticket.tsx, Identity.tsx   task tickets, Google sign-in and profile setup
+lib/stellar/
+  config.ts                  network, contract and USDC settings; amounts, dates, error messages
+  chain.ts                   read a task from the contract, check a transaction
+  wallet.ts                  browser only: Stellar Wallets Kit, signing, balances, USDC trustline
+lib/server/                  server-only code (Supabase admin, sync)
 supabase/schema.sql          tables, row-level security, task functions, realtime
 ```
 
@@ -153,14 +171,15 @@ supabase/schema.sql          tables, row-level security, task functions, realtim
 
 - **Next.js 16 with breaking changes.** Read `AGENTS.md` and the guides in `node_modules/next/dist/docs/` before changing framework code. `cacheComponents` is on: read dates and the URL only in client effects or behind `<Suspense>`.
 - **No `src/` folder.** `@/*` maps to the repo root.
-- **Never trust the browser with rules.** Task actions in the database go through `security definer` functions in `supabase/schema.sql` that check `auth.uid()`. Money rules live in the contract.
+- **Never trust the browser with rules.** Money rules live in the contract. Task status is written only by the sync route, from what the contract says. The few browser actions in the database (create a draft, delete a draft, add a delivery link) are `security definer` functions in `supabase/schema.sql` that check `auth.uid()`.
 - **Server secrets stay in `lib/server/`.** Those files start with `import "server-only"`.
 - **Styling:** Tailwind utility classes, `lucide-react` icons, mobile first. Design tokens live in `app/globals.css`.
 - **Before pushing:** `cargo test`, `yarn lint` and `yarn build`.
 
 ## Known limits
 
-- The web app is not yet wired to the contract (see [What was built when](#what-was-built-when)).
+- Not deployed to testnet yet, so there are no contract ID or transaction hashes to check.
+- A wallet is linked to a profile without a signed proof of ownership. Someone could link another person's address first, so the board would show the wrong name for that freelancer. The money is not at risk: the contract only ever pays the address that accepted the task.
 - No dispute or "request changes" step. Once work is delivered, the poster approves it or the freelancer can claim after the review period.
 - One Google account per person is enforced; one human per account isn't.
 

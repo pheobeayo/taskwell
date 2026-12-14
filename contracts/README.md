@@ -18,7 +18,7 @@ create_task ──► Open ──accept_task──► InProgress ──deliver�
 
 | Function | Who signs | When | Money |
 | --- | --- | --- | --- |
-| `create_task(poster, amount, deadline, review_period)` | poster | deadline in the future, review period 1 s to 30 days | price moves from poster to contract |
+| `create_task(poster, reference, amount, deadline, review_period)` | poster | deadline in the future, review period 1 s to 30 days; `reference` is the app's 16-byte task id | price moves from poster to contract |
 | `accept_task(id, freelancer)` | freelancer | task is `Open`, before the deadline, not the poster | none |
 | `release_task(id)` | freelancer | `InProgress` (gives the task back) | none |
 | `deliver(id)` | freelancer | `InProgress`, by the deadline; starts the review clock | none |
