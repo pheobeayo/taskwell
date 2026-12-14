@@ -93,7 +93,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       <div className="grid min-h-dvh place-items-center bg-mist p-6">
         <div className="max-w-md rounded-[20px] bg-paper p-6 shadow-ticket">
           <h1 className="font-display text-xl font-bold">
-            Workbolt needs its database
+            Taskwell needs its database
           </h1>
           <p className="mt-2 text-ink-soft">{NOT_CONFIGURED}</p>
         </div>
@@ -151,7 +151,7 @@ function JoinDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} labelledBy="join-title">
       <h2 id="join-title" className="font-display text-2xl font-bold">
-        Join Workbolt
+        Join Taskwell
       </h2>
       <p className="mt-2 text-ink-soft">
         Sign in with Google to post tasks, take them on and get paid. Your name
@@ -170,7 +170,7 @@ function JoinDialog({ onClose }: { onClose: () => void }) {
         <p className="mt-4 text-sm font-semibold text-danger">{error}</p>
       )}
       <p className="mt-5 text-center text-xs leading-relaxed text-ink-soft">
-        By continuing, you agree to Workbolt&apos;s{" "}
+        By continuing, you agree to Taskwell&apos;s{" "}
         <Link
           href="/terms"
           onClick={onClose}

@@ -10,7 +10,7 @@ import { ScrollReset } from "@/components/ScrollReset";
 import Mobileheader from "@/components/Mobileheader";
 
 export const metadata: Metadata = {
-  title: "Workbolt",
+  title: "Taskwell",
   description: "Small jobs, paid in sats over Lightning.",
 };
 

@@ -76,7 +76,7 @@ export function useEscrow(taskId: string, enabled: boolean) {
 
 export async function payWithConnectedWallet(invoice: string) {
   const bc = await import("@getalby/bitcoin-connect");
-  bc.init({ appName: "Workbolt" });
+  bc.init({ appName: "Taskwell" });
   const provider = await bc.requestProvider();
   provider.sendPayment(invoice).catch(() => {});
 }
@@ -84,7 +84,7 @@ export async function payWithConnectedWallet(invoice: string) {
 /** Pay a normal invoice through Bitcoin Connect and return the preimage (proof of payment). */
 export async function payAndGetProof(invoice: string): Promise<string> {
   const bc = await import("@getalby/bitcoin-connect");
-  bc.init({ appName: "Workbolt" });
+  bc.init({ appName: "Taskwell" });
   const provider = await bc.requestProvider();
   const { preimage } = await provider.sendPayment(invoice);
   return preimage;

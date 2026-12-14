@@ -8,7 +8,7 @@ export default function Mobileheader() {
     <div className="mb-6 border-b border-gray-400/20 py-5">
       <Link
         href="/"
-        aria-label="Workbolt home"
+        aria-label="Taskwell home"
         className="mx-auto flex w-[90%] items-center gap-1"
       >
         <Mark size={34} className="lg:hidden md:hidden flex" />

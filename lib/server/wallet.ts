@@ -21,13 +21,13 @@ export interface EscrowWallet {
 }
 
 export function walletConfigured() {
-  return !!process.env.WORKBOLT_NWC_URL;
+  return !!process.env.TASKWELL_NWC_URL;
 }
 
 export async function withWallet<T>(
   fn: (w: EscrowWallet) => Promise<T>,
 ): Promise<T> {
-  const url = process.env.WORKBOLT_NWC_URL;
+  const url = process.env.TASKWELL_NWC_URL;
   if (!url)
     throw new Error("The commitment bond is switched off on this server.");
   const { NWCClient } = await import("@getalby/sdk/nwc");

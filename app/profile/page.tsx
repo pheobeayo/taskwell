@@ -85,7 +85,7 @@ function Account({
         {busy ? "Signing out…" : "Sign out"}
       </button>
       <p className="mt-3 text-sm text-ink-soft">
-        This signs you out of Workbolt on this device. Your Google account stays
+        This signs you out of Taskwell on this device. Your Google account stays
         signed in elsewhere, and next time Google lets you choose which account
         to use.
       </p>
@@ -187,7 +187,7 @@ function Details({ me }: { me: Profile }) {
           />
           <small>
             With Flash, posters pay straight into your Flash cash wallet and the
-            task closes itself. Workbolt checks the account with Flash when you
+            task closes itself. Taskwell checks the account with Flash when you
             save.
           </small>
         </label>
@@ -201,7 +201,7 @@ function Details({ me }: { me: Profile }) {
             autoCapitalize="none"
           />
           <small>
-            Workbolt asks it for an invoice of the exact agreed price when you
+            Taskwell asks it for an invoice of the exact agreed price when you
             finish a task.
           </small>
         </label>

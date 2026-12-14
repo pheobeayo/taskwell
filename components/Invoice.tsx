@@ -173,7 +173,7 @@ export function InvoiceForm({
     ? checkInvoice(decoded.inv, task.budget_sats)
     : [];
   const blocking = checks.some((c) => !c.ok && !c.warn);
-  const memo = `Workbolt: ${task.title}`.slice(0, 100);
+  const memo = `Taskwell: ${task.title}`.slice(0, 100);
 
   async function generate() {
     setBusy(true);
@@ -280,7 +280,7 @@ export function InvoiceForm({
             as dollars.
           </p>
           <p className="mt-2 text-ink-soft">
-            Flash invoices last 60 seconds, so Workbolt creates one the moment{" "}
+            Flash invoices last 60 seconds, so Taskwell creates one the moment{" "}
             {task.poster_name} is ready to pay. Flash confirms the payment and
             the task closes itself.
           </p>
@@ -323,7 +323,7 @@ export function InvoiceForm({
             {formatSats(task.budget_sats)} sats and copy the invoice.
             {!me.lightning_address &&
               !me.flash_account &&
-              " Add a Lightning address or your Flash account in your profile and Workbolt can request it for you."}
+              " Add a Lightning address or your Flash account in your profile and Taskwell can request it for you."}
           </small>
         </label>
       )}
@@ -596,7 +596,7 @@ function FlashPay({ task, canPay }: { task: Task; canPay: boolean }) {
             </p>
             {!paid && (
               <p className="mt-0.5 text-[#cfc6e0]">
-                No payment proof to copy. Flash tells Workbolt when it&apos;s
+                No payment proof to copy. Flash tells Taskwell when it&apos;s
                 paid.
               </p>
             )}

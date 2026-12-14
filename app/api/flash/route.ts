@@ -33,7 +33,7 @@ export async function POST(req: Request) {
         await requireCaller(req);
         const wallet = await flashResolveWallet(String(body.account ?? ""));
         // Creating an invoice is free, and proves the wallet exists and can receive here.
-        await flashCreateInvoice(wallet, 100, "Workbolt wallet check");
+        await flashCreateInvoice(wallet, 100, "Taskwell wallet check");
         return NextResponse.json({ wallet });
       }
 
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
           task.poster_id,
           "the person who posted this task",
         );
-        const memo = `Workbolt: ${task.title}`;
+        const memo = `Taskwell: ${task.title}`;
         const rec = await getEscrow(task.id);
         const wallet =
           rec?.status === "locked" && rec.payout_address?.startsWith("flash:")

@@ -109,7 +109,7 @@ export function subscribe(onChange: () => void): () => void {
   localListeners.add(onChange);
   const client = db();
   const channel = client
-    .channel(`workbolt-${++channelSeq}-${Math.random().toString(36).slice(2)}`)
+    .channel(`taskwell-${++channelSeq}-${Math.random().toString(36).slice(2)}`)
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "tasks" },

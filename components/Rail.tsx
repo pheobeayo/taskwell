@@ -71,7 +71,7 @@ export function Rail() {
         aria-label="Main"
         className=" left-0 z-40 hidden w-25 flex-col items-center bg-plum py-5 md:flex lg:flex"
       >
-        <Link href="/" aria-label="Workbolt home" className="mb-8">
+        <Link href="/" aria-label="Taskwell home" className="mb-8">
           <Mark />
         </Link>
         <ul className="flex flex-1 flex-col items-center gap-2">

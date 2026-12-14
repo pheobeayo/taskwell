@@ -279,7 +279,7 @@ function Actions({ task, me }: { task: Task; me: Profile | null }) {
         </h3>
         <p className="text-ink-soft">
           When the work is delivered, their payment request shows up here. You
-          pay from your own wallet; Workbolt never holds your sats.
+          pay from your own wallet; Taskwell never holds your sats.
         </p>
       </div>
     );

@@ -105,7 +105,7 @@ async function create(task: Task) {
     w.makeHoldInvoice({
       amount: bond * 1000,
       payment_hash,
-      description: `Workbolt commitment: ${task.title}`.slice(0, 100),
+      description: `Taskwell commitment: ${task.title}`.slice(0, 100),
       expiry: 60 * 60, // an hour to pay it
     }),
   );
@@ -238,7 +238,7 @@ async function claim(task: Task) {
   );
   if (tx.state !== "settled")
     await withWallet((w) => w.settleHoldInvoice({ preimage: cur.preimage }));
-  const memo = "Workbolt commitment: the poster did not pay";
+  const memo = "Taskwell commitment: the poster did not pay";
   const payout = cur.payout_address.startsWith("flash:")
     ? await flashCreateInvoice(cur.payout_address.slice(6), cur.bond_sats, memo)
     : await invoiceFromAddress(cur.payout_address, cur.bond_sats, memo);
