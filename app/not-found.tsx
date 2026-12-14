@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LayoutGrid, Search } from "lucide-react";
 
-export const metadata: Metadata = { title: "Page not found · Workbolt" };
+export const metadata: Metadata = { title: "Page not found · Taskwell" };
 
 const LEFT_PIECE =
   "[clip-path:polygon(0_0,58%_0,47%_52%,62%_48%,51%_100%,0_100%)]";

@@ -62,7 +62,7 @@ export function LegalPage({
               . We reply as soon as we can.
             </>
           ) : (
-            "Contact the Workbolt team through the hackathon page."
+            "Contact the Taskwell team through the hackathon page."
           )}
         </p>
         <p className="mt-3 text-sm">

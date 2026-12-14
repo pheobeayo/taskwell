@@ -89,7 +89,7 @@ export function BondLock({ task }: { task: Task }) {
         </h3>
         <p className="text-ink-soft">
           Your task is on the board. The commitment is held in the Lightning
-          network, not by Workbolt or the freelancer. It comes back to you when
+          network, not by Taskwell or the freelancer. It comes back to you when
           you pay for the work and add the payment proof.
         </p>
       </div>

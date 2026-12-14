@@ -18,7 +18,7 @@ export async function api<T>(
   const data = await res.json().catch(() => ({}));
   if (!res.ok)
     throw new Error(
-      data.error ?? "Workbolt's server did not respond. Try again.",
+      data.error ?? "Taskwell's server did not respond. Try again.",
     );
   return data as T;
 }

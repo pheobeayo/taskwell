@@ -1,7 +1,7 @@
 -- ============================================================================
--- Workbolt database
+-- Taskwell database
 -- Run the whole file once in the Supabase SQL editor.
--- WARNING: it drops and recreates Workbolt's tables, so existing rows are deleted.
+-- WARNING: it drops and recreates Taskwell's tables, so existing rows are deleted.
 -- ============================================================================
 
 -- ---------- clean slate ----------

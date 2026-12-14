@@ -13,11 +13,11 @@ function connect() {
       const TrezorConnect = mod.default;
       await TrezorConnect.init({
         manifest: {
-          appName: "Workbolt",
+          appName: "Taskwell",
           appUrl:
             typeof window !== "undefined"
               ? window.location.origin
-              : "https://workbolt.app",
+              : "https://taskwell.app",
           email:
             process.env.NEXT_PUBLIC_TREZOR_MANIFEST_EMAIL ?? "team@example.com",
         },
@@ -29,7 +29,7 @@ function connect() {
 }
 
 export function statementFor(name: string, profileId: string) {
-  return `Workbolt: I am ${name}. Profile ${profileId}. ${new Date().toISOString().slice(0, 10)}`;
+  return `Taskwell: I am ${name}. Profile ${profileId}. ${new Date().toISOString().slice(0, 10)}`;
 }
 
 export async function signWithTrezor(
