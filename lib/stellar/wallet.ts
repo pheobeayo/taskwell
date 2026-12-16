@@ -166,7 +166,21 @@ export async function disconnectWallet() {
 }
 
 async function sign(tx: Transaction, address: string): Promise<Transaction> {
-  const { signedTxXdr } = await (await kit()).signTransaction(tx.toXDR(), {
+  const k = await kit();
+  // Make sure this site is still allowed in the wallet (the wallet asks if
+  // not) and that the wallet is on the account the transaction is for.
+  let wallet;
+  try {
+    wallet = k.selectedModule;
+  } catch {
+    throw new Error("Reconnect your wallet: click Disconnect, then Connect wallet.");
+  }
+  const { address: current } = await wallet.getAddress();
+  if (current !== address)
+    throw new Error(
+      `Your wallet is on a different account (${current.slice(0, 4)}…${current.slice(-4)}). Switch it to ${address.slice(0, 4)}…${address.slice(-4)}, or disconnect and connect again.`,
+    );
+  const { signedTxXdr } = await k.signTransaction(tx.toXDR(), {
     networkPassphrase: PASSPHRASE,
     address,
   });
