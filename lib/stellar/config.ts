@@ -68,6 +68,24 @@ export function explorerContract(id: string) {
 
 // ---------- contract errors, in plain words ----------
 
+/** Wallets often reject with plain objects like { code, message }, not Errors. */
+function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") {
+    const o = e as { message?: unknown; error?: unknown; code?: unknown };
+    if (typeof o.message === "string" && o.message) return o.message;
+    if (typeof o.error === "string" && o.error) return o.error;
+    if (o.error && typeof o.error === "object") return errorText(o.error);
+    try {
+      return JSON.stringify(e);
+    } catch {
+      return "Unknown error";
+    }
+  }
+  return String(e ?? "");
+}
+
 const CONTRACT_ERRORS: Record<number, string> = {
   1: "This task isn't on Stellar.",
   2: "The price must be more than zero.",
@@ -83,7 +101,7 @@ const CONTRACT_ERRORS: Record<number, string> = {
 
 /** Turn a Stellar or wallet error into a sentence a person can act on. */
 export function explainChainError(e: unknown): string {
-  const text = e instanceof Error ? e.message : String(e ?? "");
+  const text = errorText(e);
   const code = text.match(/Error\(Contract, #(\d+)\)/);
   if (code && CONTRACT_ERRORS[Number(code[1])])
     return CONTRACT_ERRORS[Number(code[1])];
@@ -95,5 +113,7 @@ export function explainChainError(e: unknown): string {
     return "This wallet isn't active on Stellar yet. Fund it with a little XLM first.";
   if (/reject|declin|cancel|denied/i.test(text))
     return "The wallet didn't sign, so nothing changed.";
+  if (/network|passphrase/i.test(text))
+    return `Your wallet seems to be on a different network. Switch it to Testnet and try again. (${text})`;
   return text || "Something went wrong on Stellar. Try again.";
 }
