@@ -31,19 +31,53 @@ let kitPromise: Promise<Kit> | null = null;
 function kit(): Promise<Kit> {
   if (!kitPromise)
     kitPromise = (async () => {
-      const [{ StellarWalletsKit }, { defaultModules }] = await Promise.all([
+      const [
+        { StellarWalletsKit },
+        { VarialModule },
+        { xBullModule },
+        { LobstrModule },
+        { AlbedoModule },
+        { HanaModule },
+        { RabetModule },
+      ] = await Promise.all([
         import("@creit.tech/stellar-wallets-kit/sdk"),
-        import("@creit.tech/stellar-wallets-kit/modules/utils"),
+        import("@creit.tech/stellar-wallets-kit/modules/varial"),
+        import("@creit.tech/stellar-wallets-kit/modules/xbull"),
+        import("@creit.tech/stellar-wallets-kit/modules/lobstr"),
+        import("@creit.tech/stellar-wallets-kit/modules/albedo"),
+        import("@creit.tech/stellar-wallets-kit/modules/hana"),
+        import("@creit.tech/stellar-wallets-kit/modules/rabet"),
       ]);
+      // The main Stellar wallets only. Each availability check is made safe,
+      // so one wallet that throws can't leave the picker stuck on "Loading".
+      const modules = [
+        new VarialModule(),
+        new xBullModule(),
+        new LobstrModule(),
+        new AlbedoModule(),
+        new HanaModule(),
+        new RabetModule(),
+      ].map(safeModule);
       const saved = readSaved();
       StellarWalletsKit.init({
-        modules: defaultModules(),
+        modules,
         network: PASSPHRASE as never,
         selectedWalletId: saved?.walletId,
       });
       return StellarWalletsKit;
     })();
   return kitPromise;
+}
+
+/** Make a wallet module's availability check unable to throw or hang. */
+function safeModule<T extends { isAvailable: () => Promise<boolean> }>(m: T): T {
+  const check = m.isAvailable.bind(m);
+  m.isAvailable = () =>
+    Promise.race([
+      Promise.resolve().then(check).catch(() => false),
+      new Promise<boolean>((r) => setTimeout(() => r(false), 1500)),
+    ]);
+  return m;
 }
 
 export interface SavedWallet {

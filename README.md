@@ -113,7 +113,7 @@ Deploy steps are in [contracts/README.md](contracts/README.md).
 
 ### Web app
 
-You need Node 20+, Yarn, a Supabase project and a Google Cloud OAuth client.
+You need Node 20.9+ (`nvm use` picks it up from `.nvmrc`), Yarn, a Supabase project and a Google Cloud OAuth client.
 
 1. **Install**
    ```bash
