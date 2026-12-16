@@ -24,6 +24,7 @@ import {
   disconnectWallet,
   fundWithFriendbot,
   getBalances,
+  prepareWallet,
   savedWalletStore,
   type Balances,
 } from "@/lib/stellar/wallet";
@@ -57,6 +58,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     address: string;
     balances: Balances | null;
   } | null>(null);
+
+  // Check the saved wallet is still one we offer (clears it if not)
+  useEffect(() => {
+    if (address) prepareWallet().catch(() => {});
+  }, [address]);
 
   useEffect(() => {
     if (!address) return;

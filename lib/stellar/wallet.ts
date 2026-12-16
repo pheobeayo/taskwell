@@ -50,19 +50,34 @@ function kit(): Promise<Kit> {
       ]);
       // The main Stellar wallets only. Each availability check is made safe,
       // so one wallet that throws can't leave the picker stuck on "Loading".
-      const modules = [
+      const list: { isAvailable: () => Promise<boolean> }[] = [
         new VarialModule(),
         new xBullModule(),
         new LobstrModule(),
         new AlbedoModule(),
         new HanaModule(),
         new RabetModule(),
-      ].map(safeModule);
+      ];
+      // MetaMask signs Stellar transactions on mainnet only
+      if (NETWORK === "mainnet") {
+        const { MetaMaskModule } = await import(
+          "@creit.tech/stellar-wallets-kit/modules/metamask"
+        );
+        list.unshift(new MetaMaskModule());
+      }
+      const modules = list.map(safeModule) as Parameters<
+        typeof StellarWalletsKit.init
+      >[0]["modules"];
+      // A wallet saved earlier that isn't offered here any more (such as
+      // MetaMask on testnet) is forgotten, so the person connects again
       const saved = readSaved();
+      const ids = (modules as { productId?: string }[]).map((m) => m.productId);
+      const keep = !!saved?.walletId && ids.includes(saved.walletId);
+      if (saved && saved.walletId && !keep) writeSaved(null);
       StellarWalletsKit.init({
         modules,
         network: PASSPHRASE as never,
-        selectedWalletId: saved?.walletId,
+        selectedWalletId: keep ? saved!.walletId : undefined,
       });
       return StellarWalletsKit;
     })();
@@ -78,6 +93,11 @@ function safeModule<T extends { isAvailable: () => Promise<boolean> }>(m: T): T 
       new Promise<boolean>((r) => setTimeout(() => r(false), 1500)),
     ]);
   return m;
+}
+
+/** Load the wallet kit early, which also forgets a saved wallet that's no longer offered. */
+export function prepareWallet(): Promise<void> {
+  return kit().then(() => undefined);
 }
 
 export interface SavedWallet {

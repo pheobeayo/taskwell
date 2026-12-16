@@ -140,7 +140,7 @@ You need Node 20.9+ (`nvm use` picks it up from `.nvmrc`), Yarn, a Supabase proj
    | `NEXT_PUBLIC_HORIZON_URL` | no | Defaults to the SDF Horizon server for the network |
    | `NEXT_PUBLIC_CONTACT_EMAIL` | no | Shown on Terms and Privacy |
 
-5. **Wallets for testing.** Install a Stellar wallet such as Varial (formerly Freighter) or xBull and switch it to testnet. Use two accounts, a poster and a freelancer. In the app, each one connects, gets free test XLM, and adds USDC from the wallet panel. The poster then needs test USDC from [Circle's faucet](https://faucet.circle.com) (Stellar testnet).
+5. **Wallets for testing.** Install a Stellar wallet such as Varial (formerly Freighter) or xBull and switch it to testnet. MetaMask's Stellar support works on mainnet only, so the app offers it only when `NEXT_PUBLIC_STELLAR_NETWORK=mainnet`. Use two accounts, a poster and a freelancer. In the app, each one connects, gets free test XLM, and adds USDC from the wallet panel. The poster then needs test USDC from [Circle's faucet](https://faucet.circle.com) (Stellar testnet).
 6. **Run**
    ```bash
    yarn dev      # http://localhost:3000
