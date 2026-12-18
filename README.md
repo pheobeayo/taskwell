@@ -6,7 +6,11 @@ Taskwell is a jobs board for small, cross-border tasks. A poster in Nairobi can 
 
 Built for **Stellar Hacks: Full Orbit** (December 2026).
 
-> **Status: work in progress.** The escrow contract is written and tested, and the app now runs every payment step through it. The testnet deployment (contract ID and transaction hashes) is still to come. See [What was built when](#what-was-built-when).
+- **Live app (Stellar testnet):** https://taskwellonstellar.netlify.app
+- **Demo video:** https://www.loom.com/share/fff98299aace42be9385a73c03dafc39
+- **Escrow contract:** [`CBRB5NLLTKXKJ5LSERF4V5PWQ3TDOZNUCYLIJ7NJKMACDU47OTOHDMVA`](https://stellar.expert/explorer/testnet/contract/CBRB5NLLTKXKJ5LSERF4V5PWQ3TDOZNUCYLIJ7NJKMACDU47OTOHDMVA)
+
+> **Status:** the escrow contract is deployed on testnet and the full flow has run end to end with two wallets: fund, accept, deliver, approve. See [Testnet deployment](#testnet-deployment) for the transactions, and [What was built when](#what-was-built-when) for what is new.
 
 ---
 
@@ -71,7 +75,7 @@ Only work done during Full Orbit (December 14 to 29, 2026) is new. The commit hi
 | Stellar wallet connect (Stellar Wallets Kit), USDC trustline, balances | | yes |
 | Every task step signed in the wallet and sent to the contract | | yes |
 | Server sync that reads the contract and updates the board | | yes |
-| Testnet deployment, contract ID and transaction hashes | | to do |
+| Testnet deployment, live app and a full test run | | yes |
 
 ## The escrow contract
 
@@ -88,7 +92,25 @@ Only work done during Full Orbit (December 14 to 29, 2026) is new. The commit hi
 | `cancel_task` | poster | Refund when nobody took the task |
 | `reclaim` | poster | Refund when the freelancer missed the deadline |
 
-**Testnet deployment:** contract ID and transaction hashes will be added here.
+### Testnet deployment
+
+| | |
+| --- | --- |
+| Escrow contract | [`CBRB5NLLTKXKJ5LSERF4V5PWQ3TDOZNUCYLIJ7NJKMACDU47OTOHDMVA`](https://stellar.expert/explorer/testnet/contract/CBRB5NLLTKXKJ5LSERF4V5PWQ3TDOZNUCYLIJ7NJKMACDU47OTOHDMVA) |
+| Token (Circle testnet USDC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
+| WASM hash | `f431e817bfc8df25239a0fef2081b9679c0625e17535c9e6096fd9613382e41f` |
+
+One task (on-chain id 0, 5 USDC) through the whole flow, with the poster `GDSV…CJNA` and a second wallet as the freelancer `GBEK…2MY5`:
+
+| Step | Function | Transaction |
+| --- | --- | --- |
+| Contract deployed | `__constructor(token)` | [`635af8be…7c9`](https://stellar.expert/explorer/testnet/tx/635af8be73249380ea9eb6e91d3c96d29647f911e7282551bfdf9a1f0ef717c9) |
+| Poster locks 5 USDC | `create_task` | [`b1627fb3…b7a`](https://stellar.expert/explorer/testnet/tx/b1627fb39cfed2d008c30255391a123012f3731ac64079cf835030ab84a54b7a) |
+| Freelancer accepts | `accept_task` | [`f19ba3e8…881`](https://stellar.expert/explorer/testnet/tx/f19ba3e8ed00e6886880984395236d5544caa00eb87383fbf85cf613b2f30881) |
+| Freelancer delivers | `deliver` | [`56425809…66e`](https://stellar.expert/explorer/testnet/tx/5642580948057e0682902394cf9d97f23836f25780dc86d5c4f1649f4f56e66e) |
+| Poster approves, freelancer paid | `approve` | [`96b443b7…b7d`](https://stellar.expert/explorer/testnet/tx/96b443b737ce9233bbdaa35c4ec29f430ee036e9ee8cd13876870547be222b7d) |
+
+A second task (on-chain id 1) is funded and open, so its 5 USDC is in the contract now: [`35e13e7a…631`](https://stellar.expert/explorer/testnet/tx/35e13e7ad53edde53bced5eea77048e0698913d5114e148378ec784ccc6f8631). Every task page in the app links to its own transactions too.
 
 ### How the app talks to the contract
 
@@ -178,7 +200,7 @@ supabase/schema.sql          tables, row-level security, task functions, realtim
 
 ## Known limits
 
-- Not deployed to testnet yet, so there are no contract ID or transaction hashes to check.
+- Testnet only so far. MetaMask's Stellar support signs on mainnet only, so on testnet use Varial (formerly Freighter), xBull, LOBSTR, Albedo, Hana or Rabet.
 - A wallet is linked to a profile without a signed proof of ownership. Someone could link another person's address first, so the board would show the wrong name for that freelancer. The money is not at risk: the contract only ever pays the address that accepted the task.
 - No dispute or "request changes" step. Once work is delivered, the poster approves it or the freelancer can claim after the review period.
 - One Google account per person is enforced; one human per account isn't.
