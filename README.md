@@ -24,7 +24,7 @@ Built for **Stellar Hacks: Full Orbit** (December 2026).
 6. [Project structure](#project-structure)
 7. [Notes for contributors and AI agents](#notes-for-contributors-and-ai-agents)
 8. [Known limits](#known-limits)
-9. [Team and license](#team-and-license)
+9. [Team](#team)
 
 ---
 
@@ -205,8 +205,6 @@ supabase/schema.sql          tables, row-level security, task functions, realtim
 - No dispute or "request changes" step. Once work is delivered, the poster approves it or the freelancer can claim after the review period.
 - One Google account per person is enforced; one human per account isn't.
 
-## Team and license
+## Team
 
 Built by **Ifeoluwa Sanni** and **Oluwakemi Atoyebi**.
-
-All rights reserved. The source is shared for review; it isn't licensed for reuse. Open-source dependencies keep their own licenses.
